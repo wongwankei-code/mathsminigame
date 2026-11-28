@@ -1,3 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>太空戰機 Space Fighters</title>
+<style>
+  body{font-family:sans-serif;margin:0;padding:12px;text-align:center;color:#e8f4ff;user-select:none;-webkit-user-select:none;
+    background:radial-gradient(circle at 20% 20%,#1a1f5c,#05061a 70%);min-height:100vh;overflow-x:hidden}
+  .stars{position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(1.5px 1.5px at 90px 80px,#9fd8ff,transparent),
+    radial-gradient(2px 2px at 160px 140px,#fff,transparent),radial-gradient(1px 1px at 230px 40px,#ffe9a8,transparent);
+    background-size:250px 180px;animation:tw 3s infinite alternate}
+  @keyframes tw{from{opacity:.5}to{opacity:1}}
+  .card{max-width:480px;margin:auto;background:#0b1240aa;border:2px solid #00cec9;border-radius:20px;padding:14px;box-shadow:0 0 20px #00cec955}
+  h2{color:#00e5ff;text-shadow:0 0 10px #00e5ff}
+  button{font-size:26px;border:none;border-radius:14px;padding:14px;margin:5px;background:#00cec9;color:#05061a;font-weight:bold;touch-action:manipulation}
+  .menu button{width:90%}
+  .hud{display:flex;justify-content:space-between;font-size:22px}
+  #timebar{height:14px;background:#00e5ff;border-radius:8px;width:100%;transition:width .2s linear;box-shadow:0 0 8px #00e5ff}
+  #field{position:relative;height:190px;margin:6px 0;border-radius:12px;background:#00000055;overflow:hidden}
+  #enemy{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:70px;transition:transform .15s}
+  #ship{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:56px}
+  #laser{position:absolute;bottom:60px;left:50%;width:6px;height:0;margin-left:-3px;background:linear-gradient(#ff7675,#ffeaa7);border-radius:3px;box-shadow:0 0 10px #ff7675;opacity:0}
+  .fire{animation:fire .35s linear}
+  @keyframes fire{0%{height:30px;bottom:60px;opacity:1}100%{height:30px;bottom:130px;opacity:0}}
+  .hit{transform:translateX(-50%) scale(.6) rotate(20deg)!important}
+  .shake{animation:sh .3s}
+  @keyframes sh{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+  .flash{animation:fl .4s}
+  @keyframes fl{0%{background:#ff000088}100%{background:#00000055}}
+  #q{font-size:52px;margin:4px 0;text-shadow:0 0 10px #74b9ff}
+  #ans{font-size:44px;min-height:58px;border-bottom:3px solid #00e5ff;width:50%;margin:0 auto 6px}
+  #msg{font-size:22px;min-height:30px}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .pad button{margin:0;background:#dfe6e9}
+  .pad .del{background:#fab1a0}
+  .hidden{display:none}
+  #enemy.boss{font-size:105px;top:0;filter:drop-shadow(0 0 14px #ff4757);animation:bp .8s infinite alternate}
+  @keyframes bp{from{filter:drop-shadow(0 0 6px #ff4757)}to{filter:drop-shadow(0 0 22px #ff4757)}}
+  #warn{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);font-size:34px;font-weight:bold;color:#ff4757;text-shadow:0 0 12px #ff4757;opacity:0;pointer-events:none}
+  #warn.show{animation:wn 1.4s}
+  @keyframes wn{0%,100%{opacity:0}20%,50%,80%{opacity:1}35%,65%{opacity:.2}}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="card">
+  <h2>🚀 太空戰機 Space Fighters</h2>
+
+  <div id="menu" class="menu">
+    <p>揀任務 Choose mission</p>
+    <button onclick="start(2,5)">🌍 新兵 2–5 乘法表</button>
+    <button onclick="start(6,9)">🌙 飛行員 6–9 乘法表</button>
+    <button onclick="start(2,9)">🪐 指揮官 2–9 全部</button>
+    <p id="best"></p>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="hud">
+      <span id="hearts"></span>
+      <span id="time"></span>
+      <span id="score"></span>
+    </div>
+    <div style="background:#0006;border-radius:8px;margin:6px 0"><div id="timebar"></div></div>
+    <div id="combo" style="min-height:26px;font-size:20px"></div>
+    <div id="field">
+      <div id="enemy">👾</div>
+      <div id="laser"></div>
+      <div id="warn">⚠️ BOSS 來襲!</div>
+      <div id="ship">🚀</div>
+    </div>
+    <div id="mhp" style="font-size:18px"></div>
+    <div id="q"></div>
+    <div id="ans"></div>
+    <div id="msg"></div>
+    <div class="pad" id="pad"></div>
+  </div>
+
+  <div id="result" class="hidden">
+    <h2 id="end"></h2>
+    <div id="stars" style="font-size:50px"></div>
+    <p id="stat"></p>
+    <p id="rec"></p>
+    <div id="wrong"></div>
+    <button onclick="location.reload()">🔁 再出擊 Play again</button>
+  </div>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 const enemies = ['👾','🛸','👽','☄️','🤖','👹','🦑','🛰️'];
@@ -99,12 +188,12 @@ function spawnBoss() {
   w.classList.remove('show'); void w.offsetWidth; w.classList.add('show');
   beep(120, 0.5, 'sawtooth'); setTimeout(() => beep(100, 0.5, 'sawtooth'), 300);
   $('msg').textContent = '⚠️ 大型 Boss 出現!';
+  updateHud();
 }
 
 function check() {
   locked = true; total++;
   const m = $('enemy');
-  let bigMsg = '';
   if (Number(input) === cur.a) {
     combo++; maxCombo = Math.max(maxCombo, combo); correctCount++;
     const gain = 10 + Math.min(combo - 1, 5) * 2;
@@ -125,12 +214,11 @@ function check() {
         killed++; regularKills++; score += 20; timeLeft += 3;
         m.textContent = '💥';
         beep(980, 0.3, 'square');
+        hp = MON_HP; maxHp = MON_HP;
         if (regularKills >= BOSS_EVERY) {
-          hp = MON_HP; maxHp = MON_HP;
           $('msg').textContent = '💥 擊落敵機!';
           setTimeout(spawnBoss, 600);
         } else {
-          hp = MON_HP; maxHp = MON_HP;
           $('msg').textContent = '💥 擊落敵機!+20 分,+3 秒';
           setTimeout(() => { m.textContent = enemies[killed % enemies.length]; }, 500);
         }
@@ -166,3 +254,5 @@ function finish(title) {
   $('wrong').innerHTML = uniq.length ? '<p>要再溫習:</p>' + uniq.map(w => `<p>${w}</p>`).join('') : '<p>全部答啱,王牌飛行員!</p>';
 }
 </script>
+</body>
+</html>
