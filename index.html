@@ -92,7 +92,7 @@ const enemies = ['👾','🛸','👽','☄️','🤖','👹','🦑','🛰️'];
 const bosses = ['🐙','🦖','🐉','👑','🦂'];
 const MON_HP = 5, BOSS_HP = 10, BOSS_EVERY = 5, START_TIME = 60;
 let lo, hi, timeLeft, lives, score, combo, maxCombo, killed, hp, maxHp, cur, wrong, locked, timer;
-let correctCount, total, lastKey, ac, regularKills, bossKills, isBoss;
+let correctCount, total, lastKey, ac, regularKills, bossKills, isBoss, qStart;
 
 function beep(freq, dur, type='sine') {
   try {
@@ -106,10 +106,10 @@ function beep(freq, dur, type='sine') {
 
 const r = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
 const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = r(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
-const bestKey = () => 'space_best_mc_' + lo + '_' + hi;
+const bestKey = () => 'space_best_v2_' + lo + '_' + hi;
 
 function showBest() {
-  const t = [[2,5],[6,9],[2,9]].map(([a,b]) => `${a}–${b}:${localStorage.getItem('space_best_mc_' + a + '_' + b) || 0}`).join('  ');
+  const t = [[2,5],[6,9],[2,9]].map(([a,b]) => `${a}–${b}:${localStorage.getItem('space_best_v2_' + a + '_' + b) || 0}`).join('  ');
   $('best').textContent = '🏅 最高分 ' + t;
 }
 showBest();
@@ -166,7 +166,7 @@ function nextQ() {
   do { a = r(lo, hi); b = r(lo, hi); key = a + 'x' + b; } while (key === lastKey);
   lastKey = key;
   cur = {text: `${a} × ${b}`, a: a * b};
-  locked = false;
+  locked = false;   qStart = performance.now();
   $('q').textContent = cur.text + ' = ?';
   buildOptions(makeOptions(cur.a, a, b));
 }
