@@ -132,7 +132,7 @@ function beep(freq, dur, type='sine') {
 const r = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
 const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = r(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
 const bestKey = () => 'space_best_v2_' + lo + '_' + hi;
-const modeKey = (l, h) => l + '-' + h;
+const modeKey = (l, h) => 'm' + l + '_' + h;
 
 function showBest() {
   const t = modes.map(([a, b]) => `${a}–${b}:${localStorage.getItem('space_best_v2_' + a + '_' + b) || 0}`).join('  ');
