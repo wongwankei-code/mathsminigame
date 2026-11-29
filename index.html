@@ -30,22 +30,17 @@
   .flash{animation:fl .4s}
   @keyframes fl{0%{background:#ff000088}100%{background:#00000055}}
   #q{font-size:52px;margin:4px 0;text-shadow:0 0 10px #74b9ff}
-  #ans{font-size:44px;min-height:58px;border-bottom:3px solid #00e5ff;width:50%;margin:0 auto 6px}
   #msg{font-size:22px;min-height:30px}
-  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  .pad button{margin:0;background:#dfe6e9}
-  .pad .del{background:#fab1a0}
+  .pad{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .pad button{margin:0;font-size:36px;padding:22px 0;background:#dfe6e9}
+  .pad button.right{background:#55efc4}
+  .pad button.bad{background:#ff7675}
   .hidden{display:none}
   #enemy.boss{font-size:105px;top:0;filter:drop-shadow(0 0 14px #ff4757);animation:bp .8s infinite alternate}
   @keyframes bp{from{filter:drop-shadow(0 0 6px #ff4757)}to{filter:drop-shadow(0 0 22px #ff4757)}}
   #warn{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);font-size:34px;font-weight:bold;color:#ff4757;text-shadow:0 0 12px #ff4757;opacity:0;pointer-events:none}
   #warn.show{animation:wn 1.4s}
   @keyframes wn{0%,100%{opacity:0}20%,50%,80%{opacity:1}35%,65%{opacity:.2}}
-    #ans{display:none}
-  .pad.mc{grid-template-columns:repeat(2,1fr);gap:10px}
-  .pad.mc button{font-size:36px;padding:22px 0;background:#dfe6e9}
-  .pad.mc button.right{background:#55efc4}
-  .pad.mc button.bad{background:#ff7675}
 </style>
 </head>
 <body>
@@ -77,7 +72,6 @@
     </div>
     <div id="mhp" style="font-size:18px"></div>
     <div id="q"></div>
-    <div id="ans"></div>
     <div id="msg"></div>
     <div class="pad" id="pad"></div>
   </div>
@@ -97,7 +91,7 @@ const $ = id => document.getElementById(id);
 const enemies = ['👾','🛸','👽','☄️','🤖','👹','🦑','🛰️'];
 const bosses = ['🐙','🦖','🐉','👑','🦂'];
 const MON_HP = 5, BOSS_HP = 10, BOSS_EVERY = 5, START_TIME = 60;
-let lo, hi, timeLeft, lives, score, combo, maxCombo, killed, hp, maxHp, input, cur, wrong, locked, timer;
+let lo, hi, timeLeft, lives, score, combo, maxCombo, killed, hp, maxHp, cur, wrong, locked, timer;
 let correctCount, total, lastKey, ac, regularKills, bossKills, isBoss;
 
 function beep(freq, dur, type='sine') {
@@ -111,23 +105,30 @@ function beep(freq, dur, type='sine') {
 }
 
 const r = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
-const bestKey = () => 'space_best_' + lo + '_' + hi;
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = r(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const bestKey = () => 'space_best_mc_' + lo + '_' + hi;
 
 function showBest() {
-  const t = [[2,5],[6,9],[2,9]].map(([a,b]) => `${a}–${b}:${localStorage.getItem('space_best_' + a + '_' + b) || 0}`).join('  ');
+  const t = [[2,5],[6,9],[2,9]].map(([a,b]) => `${a}–${b}:${localStorage.getItem('space_best_mc_' + a + '_' + b) || 0}`).join('  ');
   $('best').textContent = '🏅 最高分 ' + t;
 }
 showBest();
 
-function buildPad() {
+function makeOptions(ans, a, b) {
+  const pool = [ans + a, ans - a, ans + b, ans - b, ans + 1, ans - 1, ans + 10, ans - 10, ans + 2, ans - 2];
+  const uniq = [...new Set(pool)].filter(v => v > 0 && v !== ans);
+  const wrongs = shuffle(uniq).slice(0, 3);
+  return shuffle([ans, ...wrongs]);
+}
+
+function buildOptions(opts) {
   const pad = $('pad');
   pad.innerHTML = '';
-  [7,8,9,4,5,6,1,2,3,'⌫',0,'C'].forEach(k => {
-    const b = document.createElement('button');
-    b.textContent = k;
-    if (k === '⌫' || k === 'C') b.className = 'del';
-    b.onclick = () => press(k);
-    pad.appendChild(b);
+  opts.forEach(v => {
+    const btn = document.createElement('button');
+    btn.textContent = v;
+    btn.onclick = () => choose(v, btn);
+    pad.appendChild(btn);
   });
 }
 
@@ -138,7 +139,7 @@ function start(a, b) {
   hp = MON_HP; maxHp = MON_HP; correctCount = 0; total = 0; wrong = []; lastKey = '';
   $('menu').classList.add('hidden');
   $('game').classList.remove('hidden');
-  buildPad(); updateHud(); nextQ();
+  updateHud(); nextQ();
   $('enemy').textContent = enemies[0];
   timer = setInterval(tick, 100);
 }
@@ -165,18 +166,9 @@ function nextQ() {
   do { a = r(lo, hi); b = r(lo, hi); key = a + 'x' + b; } while (key === lastKey);
   lastKey = key;
   cur = {text: `${a} × ${b}`, a: a * b};
-  input = ''; locked = false;
+  locked = false;
   $('q').textContent = cur.text + ' = ?';
-  $('ans').textContent = '';
-}
-
-function press(k) {
-  if (locked) return;
-  if (k === '⌫') input = input.slice(0, -1);
-  else if (k === 'C') input = '';
-  else if (input.length < 3) input += k;
-  $('ans').textContent = input;
-  if (input.length === String(cur.a).length) check();
+  buildOptions(makeOptions(cur.a, a, b));
 }
 
 function shootLaser() {
@@ -196,10 +188,12 @@ function spawnBoss() {
   updateHud();
 }
 
-function check() {
+function choose(val, btn) {
+  if (locked) return;
   locked = true; total++;
   const m = $('enemy');
-  if (Number(input) === cur.a) {
+  [...$('pad').children].forEach(b => { if (Number(b.textContent) === cur.a) b.classList.add('right'); });
+  if (val === cur.a) {
     combo++; maxCombo = Math.max(maxCombo, combo); correctCount++;
     const gain = 10 + Math.min(combo - 1, 5) * 2;
     score += gain; hp--;
@@ -230,6 +224,7 @@ function check() {
       }
     }
   } else {
+    btn.classList.add('bad');
     combo = 0; lives--;
     wrong.push(`${cur.text} = ${cur.a}`);
     $('msg').textContent = `⚠️ 被擊中!答案係 ${cur.a}`;
@@ -240,7 +235,7 @@ function check() {
     if (lives === 0) { updateHud(); return finish('💔 戰機被擊落!'); }
   }
   updateHud();
-  setTimeout(() => { if (timeLeft > 0 && lives > 0) nextQ(); }, 700);
+  setTimeout(() => { if (timeLeft > 0 && lives > 0) { $('msg').textContent = ''; nextQ(); } }, 900);
 }
 
 function finish(title) {
