@@ -269,17 +269,17 @@ function choose(val, btn) {
 }
 
 function renderStats() {
-  let html = '<p style="text-align:center;margin:4px">📊 各乘法表表現</p>';
+  let html = '<p style="text-align:center;margin:4px">📊 各乘法表現</p>';
   const weak = [];
   for (let n = lo; n <= hi; n++) {
     const s = stats[n];
     if (s.t === 0) {
-      html += `<div class="row"><span class="n">${n} 的乘法</span><span class="bar"></span><span class="v">未有題目</span></div>`;
+      html += `<div class="row"><span class="n">${n} 乘法</span><span class="bar"></span><span class="v">未有題目</span></div>`;
       continue;
     }
     const acc = Math.round((s.t - s.w) / s.t * 100);
     const color = acc >= 80 ? '#55efc4' : acc >= 50 ? '#ffeaa7' : '#ff7675';
-    html += `<div class="row"><span class="n">${n} 的乘法</span><span class="bar"><i style="width:${acc}%;background:${color}"></i></span><span class="v">${acc}%(錯 ${s.w}/${s.t})</span></div>`;
+    html += `<div class="row"><span class="n">${n} 乘法</span><span class="bar"><i style="width:${acc}%;background:${color}"></i></span><span class="v">${acc}%(錯 ${s.w}/${s.t})</span></div>`;
     if (s.w > 0) weak.push({n, w: s.w, acc});
   }
   $('tablestat').innerHTML = html;
