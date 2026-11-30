@@ -68,7 +68,6 @@
     <button onclick="start(2,5)">🌍 新兵 2–5 乘法表</button>
     <button onclick="start(6,9)">🌙 飛行員 6–9 乘法表</button>
     <button onclick="start(2,9)">🪐 指揮官 2–9 全部</button>
-    <p id="best"></p>
     <button class="small" onclick="toggleLB()">🏆 排行榜</button>
     <div id="lbmenu" class="hidden"></div>
   </div>
@@ -134,11 +133,7 @@ const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = r(
 const bestKey = () => 'space_best_v2_' + lo + '_' + hi;
 const modeKey = (l, h) => 'm' + l + '_' + h;
 
-function showBest() {
-  const t = modes.map(([a, b]) => `${a}–${b}:${localStorage.getItem('space_best_v2_' + a + '_' + b) || 0}`).join('  ');
-  $('best').textContent = '🏅 最高分 ' + t;
-}
-showBest();
+
 
 function makeOptions(q) {
   let pool;
