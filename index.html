@@ -385,7 +385,7 @@ function onlineBlock(title, rows, myName, myScore) {
     wrap.appendChild(p);
   }
   let marked = false;
-  rows.forEach((e, i) => {
+  rows.slice(0, 5).forEach((e, i) => {
     const me = !marked && e.name === myName && Number(e.score) === myScore;
     if (me) marked = true;
     const d = document.createElement('div');
