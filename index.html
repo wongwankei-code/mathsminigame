@@ -62,15 +62,15 @@
 <div class="card">
   <h2>🚀 太空戰機 Space Fighters</h2>
 
-<div id="menu" class="menu">
-  <input id="pname" maxlength="8" placeholder="輸入暱稱 Nickname">
-  <p>揀任務 Choose mission</p>
-  <button onclick="start(2,5)">🌍 新兵 2–5 乘法表</button>
-  <button onclick="start(6,9)">🌙 飛行員 6–9 乘法表</button>
-  <button onclick="start(2,9)">🪐 指揮官 2–9 全部</button>
-  <button class="small" onclick="toggleLB()">🏆 排行榜</button>
-  <div id="lbmenu" class="hidden"></div>
-</div>
+  <div id="menu" class="menu">
+    <input id="pname" maxlength="8" placeholder="輸入暱稱 Nickname">
+    <p>揀任務 Choose mission</p>
+    <button onclick="start(2,5)">🌍 新兵 2–5 乘法表</button>
+    <button onclick="start(6,9)">🌙 飛行員 6–9 乘法表</button>
+    <button onclick="start(2,9)">🪐 指揮官 2–9 全部</button>
+    <button class="small" onclick="toggleLB()">🏆 排行榜</button>
+    <div id="lbmenu" class="hidden"></div>
+  </div>
 
   <div id="game" class="hidden">
     <div class="hud">
@@ -109,7 +109,7 @@
 const $ = id => document.getElementById(id);
 const enemies = ['👾','🛸','👽','☄️','🤖','👹','🦑','🛰️'];
 const bosses = ['🐙','🦖','🐉','👑','🦂'];
-const MON_HP = 5, BOSS_HP = 10, BOSS_EVERY = 5, START_TIME = 60, MISSING_RATE = 0.4;
+const MON_HP = 5, BOSS_HP = 10, BOSS_EVERY = 5, START_TIME = 60, MISSING_RATE = 0.4, TOP_N = 5;
 const API_URL = 'https://script.google.com/macros/s/AKfycbzhNxC5bz2DAfh9CJBmOf4GD6JMyqWaI6FZ4OdswKOynQa2zwQO7Q9mfi_BSR_ngZxd/exec';
 const LB_KEY = 'space_lb_v2';
 const modes = [[2,5,'🌍 新兵 2–5'],[6,9,'🌙 飛行員 6–9'],[2,9,'🪐 指揮官 2–9']];
@@ -132,8 +132,6 @@ const r = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
 const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = r(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
 const bestKey = () => 'space_best_v2_' + lo + '_' + hi;
 const modeKey = (l, h) => 'm' + l + '_' + h;
-
-
 
 function makeOptions(q) {
   let pool;
@@ -342,7 +340,7 @@ function lbBlock(l, h, title, myId) {
     wrap.appendChild(p);
   }
   const medals = ['🥇','🥈','🥉','4️⃣','5️⃣'];
-  all.slice(0, 5).forEach((e, i) => {
+  all.slice(0, TOP_N).forEach((e, i) => {
     const d = document.createElement('div');
     d.className = 'lbrow' + (e.id === myId ? ' me' : '');
     d.textContent = `${medals[i]} ${e.n} — ${e.s} 分`;
@@ -358,7 +356,7 @@ function renderResultLB() {
   const rank = all.findIndex(e => e.id === lastId) + 1;
   box.appendChild(lbBlock(lo, hi, '🏆 本機排行榜', lastId));
   const p = document.createElement('p');
-  p.textContent = rank > 0 && rank <= 50 ? `${playerName},你今次排第 ${rank} 名!` : `${playerName},今次未能進入排行榜,再試一次!`;
+  p.textContent = rank > 0 && rank <= TOP_N ? `${playerName},你今次排第 ${rank} 名!` : `${playerName},今次未能進入頭 ${TOP_N} 名,再試一次!`;
   box.appendChild(p);
 }
 
@@ -385,12 +383,12 @@ function onlineBlock(title, rows, myName, myScore) {
     wrap.appendChild(p);
   }
   let marked = false;
-  rows.slice(0, 5).forEach((e, i) => {
+  rows.slice(0, TOP_N).forEach((e, i) => {
     const me = !marked && e.name === myName && Number(e.score) === myScore;
     if (me) marked = true;
     const d = document.createElement('div');
     d.className = 'lbrow' + (me ? ' me' : '');
-    d.textContent = `${i < 3 ? ['🥇','🥈','🥉'][i] : (i + 1) + '.'} ${e.name} — ${e.score} 分`;
+    d.textContent = `${['🥇','🥈','🥉','4️⃣','5️⃣'][i]} ${e.name} — ${e.score} 分`;
     wrap.appendChild(d);
   });
   return wrap;
@@ -403,7 +401,7 @@ async function showOnlineResult() {
     await submitOnline();
     const rows = await fetchTop(lo, hi);
     box.innerHTML = '';
-    box.appendChild(onlineBlock('🌐 全班排行榜 Top 10', rows, playerName, score));
+    box.appendChild(onlineBlock('🌐 全班排行榜 Top 5', rows, playerName, score));
   } catch (e) {
     renderResultLB();
   }
@@ -412,15 +410,19 @@ async function showOnlineResult() {
 async function toggleLB() {
   const box = $('lbmenu');
   if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
-  box.textContent = '⏳ 載入中…';
   box.classList.remove('hidden');
-  const local = () => { box.innerHTML = ''; modes.forEach(([l, h, name]) => box.appendChild(lbBlock(l, h, name, 0))); };
+  box.textContent = '⏳ 載入中…';
   try {
+    const all = await Promise.all(modes.map(([l, h]) => fetchTop(l, h)));
     box.innerHTML = '';
-    for (const [l, h, name] of modes) {
-      box.appendChild(onlineBlock('🌐 ' + name, await fetchTop(l, h), '', -1));
-    }
-  } catch (e) { local(); }
+    modes.forEach(([l, h, name], i) => box.appendChild(onlineBlock('🌐 ' + name, all[i], '', -1)));
+  } catch (e) {
+    box.innerHTML = '';
+    const p = document.createElement('p');
+    p.textContent = '⚠️ 連唔到全班排行榜,顯示本機紀錄';
+    box.appendChild(p);
+    modes.forEach(([l, h, name]) => box.appendChild(lbBlock(l, h, name, 0)));
+  }
 }
 
 function finish(title) {
