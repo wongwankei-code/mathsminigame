@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>叢林探險 Jungle Number Bonds</title>
+<style>
+  body{font-family:sans-serif;margin:0;padding:12px;text-align:center;color:#fffbe6;user-select:none;-webkit-user-select:none;
+    background:radial-gradient(circle at 20% 10%,#2e8b4f,#0b3d1e 75%);min-height:100vh;overflow-x:hidden}
+  .leaves{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+    background-image:radial-gradient(18px 8px at 30px 40px,#3fae62,transparent),radial-gradient(22px 9px at 140px 110px,#2f9a54,transparent),
+    radial-gradient(16px 7px at 220px 30px,#57c97b,transparent),radial-gradient(14px 6px at 90px 170px,#3fae62,transparent);
+    background-size:260px 200px;animation:sw 4s infinite alternate}
+  @keyframes sw{from{background-position:0 0}to{background-position:12px 8px}}
+  .card{max-width:480px;margin:auto;background:#0b3d1ecc;border:3px solid #f6c945;border-radius:20px;padding:14px;box-shadow:0 0 20px #f6c94555}
+  h2{color:#ffd54a;text-shadow:0 0 10px #f6a800}
+  button{font-size:26px;border:none;border-radius:14px;padding:14px;margin:5px;background:#f6c945;color:#3b2a05;font-weight:bold;touch-action:manipulation}
+  .menu button{width:90%}
+  .menu button.small{width:auto}
+  .small{font-size:18px!important;padding:8px 14px!important}
+  #pname{font-size:24px;padding:12px;border-radius:12px;border:2px solid #f6c945;width:80%;text-align:center;margin:6px 0;background:#0b3d1e;color:#fffbe6}
+  .hud{display:flex;justify-content:space-between;font-size:22px}
+  #timebar{height:14px;background:#ffd54a;border-radius:8px;width:100%;transition:width .2s linear;box-shadow:0 0 8px #ffd54a}
+  #field{position:relative;height:190px;margin:6px 0;border-radius:12px;background:linear-gradient(#1c6b36,#0f4a24);overflow:hidden}
+  #enemy{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:70px;transition:transform .15s}
+  #hero{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:56px}
+  #laser{position:absolute;bottom:60px;left:50%;width:10px;height:0;margin-left:-5px;background:linear-gradient(#ffe066,#f6a800);border-radius:5px;box-shadow:0 0 10px #ffd54a;opacity:0}
+  .fire{animation:fire .35s linear}
+  @keyframes fire{0%{height:30px;bottom:60px;opacity:1}100%{height:30px;bottom:130px;opacity:0}}
+  .hit{transform:translateX(-50%) scale(.6) rotate(20deg)!important}
+  .shake{animation:sh .3s}
+  @keyframes sh{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+  .flash{animation:fl .4s}
+  @keyframes fl{0%{background:#ff000088}100%{background:#0f4a24}}
+  #q{font-size:52px;margin:4px 0;text-shadow:0 0 10px #9be7b0}
+  #msg{font-size:22px;min-height:30px}
+  .pad{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .pad button{margin:0;font-size:36px;padding:22px 0;background:#fff3c4}
+  .pad button.right{background:#7be495}
+  .pad button.bad{background:#ff7675}
+  .hidden{display:none}
+  #enemy.boss{font-size:105px;top:0;filter:drop-shadow(0 0 14px #ff9f1a);animation:bp .8s infinite alternate}
+  @keyframes bp{from{filter:drop-shadow(0 0 6px #ff9f1a)}to{filter:drop-shadow(0 0 22px #ff9f1a)}}
+  #warn{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);font-size:32px;font-weight:bold;color:#ffd54a;text-shadow:0 0 12px #ff6b00;opacity:0;pointer-events:none}
+  #warn.show{animation:wn 1.4s}
+  @keyframes wn{0%,100%{opacity:0}20%,50%,80%{opacity:1}35%,65%{opacity:.2}}
+  .stat{text-align:left;margin:10px 0}
+  .row{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:18px}
+  .row .n{width:70px}
+  .row .bar{flex:1;height:14px;background:#0008;border-radius:7px;overflow:hidden}
+  .row .bar i{display:block;height:100%}
+  .row .v{width:92px;text-align:right;font-size:15px}
+  .focus{background:#ffd54a33;border:2px dashed #ffd54a;border-radius:12px;padding:10px;margin:10px 0;font-size:20px}
+  .lbbox{background:#0006;border-radius:12px;padding:8px;margin:8px 0;text-align:left}
+  .lbt{text-align:center;font-weight:bold;margin-bottom:4px}
+  .lbrow{font-size:20px;padding:2px 6px;border-radius:6px}
+  .lbrow.me{background:#ffd54a55;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="leaves"></div>
+<div class="card">
+  <h2>🌴 叢林探險 Jungle Number Bonds</h2>
+
+  <div id="menu" class="menu">
+    <input id="pname" maxlength="8" placeholder="輸入暱稱 Nickname">
+    <p>揀任務 Choose mission</p>
+    <button onclick="start(3,10)">🌱 組合 10 以內</button>
+    <button onclick="start(5,18)">🌴 組合 18 以內</button>
+    <button class="small" onclick="toggleLB()">🏆 排行榜</button>
+    <div id="lbmenu" class="hidden"></div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="hud">
+      <span id="hearts"></span>
+      <span id="time"></span>
+      <span id="score"></span>
+    </div>
+    <div style="background:#0006;border-radius:8px;margin:6px 0"><div id="timebar"></div></div>
+    <div id="combo" style="min-height:26px;font-size:20px"></div>
+    <div id="field">
+      <div id="enemy">🐍</div>
+      <div id="laser"></div>
+      <div id="warn">⚠️ 大王出現!</div>
+      <div id="hero">🐵</div>
+    </div>
+    <div id="mhp" style="font-size:18px"></div>
+    <div id="q"></div>
+    <div id="msg"></div>
+    <div class="pad" id="pad"></div>
+  </div>
+
+  <div id="result" class="hidden">
+    <h2 id="end"></h2>
+    <div id="stars" style="font-size:50px"></div>
+    <p id="stat"></p>
+    <p id="rec"></p>
+    <div id="focus" class="focus"></div>
+    <div class="stat" id="tablestat"></div>
+    <div id="lbres"></div>
+    <div id="wrong"></div>
+    <button onclick="location.reload()">🔁 再探險 Play again</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const enemies = ['🐍','🦎','🕷️','🐊','🦂','🐸','🐛','🦜'];
+const bosses = ['🦍','🐘','🐅','🦏','🐆'];
+const MON_HP = 5, BOSS_HP = 10, BOSS_EVERY = 5, START_TIME = 60, SUM_RATE = 0.25, TOP_N = 5;
+const API_URL = 'https://script.google.com/macros/s/AKfycbzhNxC5bz2DAfh9CJBmOf4GD6JMyqWaI6FZ4OdswKOynQa2zwQO7Q9mfi_BSR_ngZxd/exec';
+const LB_KEY = 'jungle_lb_v1';
+const modes = [[3,10,'🌱 組合 10 以內'],[5,18,'🌴 組合 18 以內']];
+
+let lo, hi, timeLeft, lives, score, combo, maxCombo, killed, hp, maxHp, cur, wrong, locked, timer;
+let correctCount, total, lastKey, ac, regularKills, bossKills, isBoss, qStart, stats;
+let playerName = '', lastId = 0;
+
+function beep(freq, dur, type='sine') {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = 0.08;
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + dur);
+  } catch (e) {}
+}
+
+const r = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = r(0, i); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const bestKey = () => 'jungle_best_v1_' + lo + '_' + hi;
+const modeKey = (l, h) => 'b' + l + '_' + h;
+
+function makeOptions(ans) {
+  const pool = [ans + 1, ans - 1, ans + 2, ans - 2, ans + 3, ans - 3];
+  const uniq = [...new Set(pool)].filter(v => v > 0 && v !== ans);
+  return shuffle([ans, ...shuffle(uniq).slice(0, 3)]);
+}
+
+function buildOptions(opts) {
+  const pad = $('pad');
+  pad.innerHTML = '';
+  opts.forEach(v => {
+    const btn = document.createElement('button');
+    btn.textContent = v;
+    btn.onclick = () => choose(v, btn);
+    pad.appendChild(btn);
+  });
+}
+
+function getName() {
+  const n = ($('pname').value || '').trim().slice(0, 8);
+  return n || '無名探險家';
+}
+
+function start(a, b) {
+  lo = a; hi = b;
+  playerName = getName();
+  localStorage.setItem('jungle_pname', playerName);
+  timeLeft = START_TIME; lives = 3; score = 0; combo = 0; maxCombo = 0;
+  killed = 0; regularKills = 0; bossKills = 0; isBoss = false;
+  hp = MON_HP; maxHp = MON_HP; correctCount = 0; total = 0; wrong = []; lastKey = '';
+  stats = {};
+  for (let n = lo; n <= hi; n++) stats[n] = {t: 0, w: 0};
+  $('menu').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  updateHud(); nextQ();
+  $('enemy').textContent = enemies[0];
+  timer = setInterval(tick, 100);
+}
+
+function tick() {
+  timeLeft -= 0.1;
+  if (timeLeft <= 0) { timeLeft = 0; updateHud(); return finish('⏰ 探險時間到!'); }
+  updateHud();
+}
+
+function updateHud() {
+  $('hearts').textContent = '💚'.repeat(lives) + '🤍'.repeat(3 - lives);
+  $('time').textContent = '⏱ ' + Math.ceil(timeLeft);
+  $('score').textContent = '⭐ ' + score;
+  $('timebar').style.width = Math.min(100, timeLeft / START_TIME * 100) + '%';
+  $('timebar').style.background = timeLeft < 10 ? '#ff7675' : '#ffd54a';
+  $('combo').textContent = combo >= 2 ? `🔥 連擊 x${combo}` : '';
+  const label = isBoss ? '👑 大王血量 ' : '野獸血量 ';
+  $('mhp').textContent = label + '■'.repeat(hp) + '□'.repeat(maxHp - hp) + `|距離大王:${isBoss ? '交戰中' : (BOSS_EVERY - regularKills) + ' 隻'}`;
+}
+
+function nextQ() {
+  let N, a, key;
+  do {
+    N = r(lo, hi);
+    a = r(Math.max(1, N - 9), Math.min(9, N - 1));
+    key = N + '_' + a;
+  } while (key === lastKey);
+  lastKey = key;
+  const b = N - a;
+  const full = `${a} + ${b} = ${N}`;
+  if (Math.random() < SUM_RATE) {
+    cur = {text: `${a} + ${b} = ?`, ans: N, N, full};
+  } else if (Math.random() < 0.5) {
+    cur = {text: `${a} + □ = ${N}`, ans: b, N, full};
+  } else {
+    cur = {text: `□ + ${b} = ${N}`, ans: a, N, full};
+  }
+  locked = false;
+  qStart = performance.now();
+  $('q').textContent = cur.text;
+  buildOptions(makeOptions(cur.ans));
+}
+
+function shootLaser() {
+  const l = $('laser');
+  l.classList.remove('fire'); void l.offsetWidth; l.classList.add('fire');
+}
+
+function spawnBoss() {
+  isBoss = true; hp = BOSS_HP; maxHp = BOSS_HP;
+  const e = $('enemy');
+  e.textContent = bosses[bossKills % bosses.length];
+  e.classList.add('boss');
+  const w = $('warn');
+  w.classList.remove('show'); void w.offsetWidth; w.classList.add('show');
+  beep(120, 0.5, 'sawtooth'); setTimeout(() => beep(100, 0.5, 'sawtooth'), 300);
+  $('msg').textContent = '⚠️ 叢林大王出現!';
+  updateHud();
+}
+
+function choose(val, btn) {
+  if (locked) return;
+  locked = true; total++;
+  const m = $('enemy');
+  const ok = val === cur.ans;
+  stats[cur.N].t++;
+  if (!ok) stats[cur.N].w++;
+  [...$('pad').children].forEach(b => { if (Number(b.textContent) === cur.ans) b.classList.add('right'); });
+  if (ok) {
+    combo++; maxCombo = Math.max(maxCombo, combo); correctCount++;
+    const sec = (performance.now() - qStart) / 1000;
+    const speed = sec < 2 ? 10 : sec < 4 ? 6 : sec < 6 ? 3 : 0;
+    const tag = speed >= 10 ? '⚡極速' : speed >= 6 ? '🚀好快' : speed >= 3 ? '👍' : '';
+    const gain = 10 + Math.min(combo - 1, 5) * 2 + speed;
+    score += gain; hp--;
+    $('msg').textContent = `🍌 命中!${sec.toFixed(1)} 秒 ${tag} +${gain}`;
+    beep(660 + combo * 40, 0.12);
+    shootLaser();
+    m.classList.add('hit'); setTimeout(() => m.classList.remove('hit'), 200);
+    if (hp === 0) {
+      if (isBoss) {
+        bossKills++; score += 100; timeLeft += 8; lives = Math.min(3, lives + 1);
+        isBoss = false; regularKills = 0; hp = MON_HP; maxHp = MON_HP;
+        m.classList.remove('boss'); m.textContent = '💥';
+        $('msg').textContent = '🏆 制服叢林大王!+100 分,+8 秒,補回體力';
+        beep(1200, 0.4, 'square');
+        setTimeout(() => { m.textContent = enemies[killed % enemies.length]; }, 700);
+      } else {
+        killed++; regularKills++; score += 20; timeLeft += 3;
+        m.textContent = '💥';
+        beep(980, 0.3, 'square');
+        hp = MON_HP; maxHp = MON_HP;
+        if (regularKills >= BOSS_EVERY) {
+          $('msg').textContent = '💥 趕走野獸!';
+          setTimeout(spawnBoss, 600);
+        } else {
+          $('msg').textContent = '💥 趕走野獸!+20 分,+3 秒';
+          setTimeout(() => { m.textContent = enemies[killed % enemies.length]; }, 500);
+        }
+      }
+    }
+  } else {
+    btn.classList.add('bad');
+    combo = 0; lives--;
+    wrong.push(cur.full);
+    $('msg').textContent = `⚠️ 被野獸攻擊!答案係 ${cur.ans}`;
+    beep(180, 0.3, 'sawtooth');
+    const f = $('field');
+    f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash');
+    $('hero').classList.add('shake'); setTimeout(() => $('hero').classList.remove('shake'), 300);
+    if (lives === 0) { updateHud(); return finish('💔 探險失敗!'); }
+  }
+  updateHud();
+  setTimeout(() => { if (timeLeft > 0 && lives > 0) { $('msg').textContent = ''; nextQ(); } }, 900);
+}
+
+function renderStats() {
+  let html = '<p style="text-align:center;margin:4px">📊 各目標數表現</p>';
+  const weak = [];
+  for (let n = lo; n <= hi; n++) {
+    const s = stats[n];
+    if (s.t === 0) {
+      html += `<div class="row"><span class="n">${n} 的組合</span><span class="bar"></span><span class="v">未有題目</span></div>`;
+      continue;
+    }
+    const acc = Math.round((s.t - s.w) / s.t * 100);
+    const color = acc >= 80 ? '#7be495' : acc >= 50 ? '#ffeaa7' : '#ff7675';
+    html += `<div class="row"><span class="n">${n} 的組合</span><span class="bar"><i style="width:${acc}%;background:${color}"></i></span><span class="v">${acc}%(錯 ${s.w}/${s.t})</span></div>`;
+    if (s.w > 0) weak.push({n, w: s.w, acc});
+  }
+  $('tablestat').innerHTML = html;
+  weak.sort((x, y) => y.w - x.w || x.acc - y.acc);
+  if (weak.length === 0) {
+    $('focus').textContent = '🌟 今次沒有出錯,數的組合掌握得很好!';
+  } else {
+    $('focus').textContent = '🎯 學習重點:多練習 ' + weak.slice(0, 2).map(x => x.n).join(' 和 ') + ' 的組合';
+  }
+}
+
+function loadLB() {
+  try { return JSON.parse(localStorage.getItem(LB_KEY)) || []; } catch (e) { return []; }
+}
+
+function saveScore() {
+  lastId = Date.now();
+  const list = loadLB();
+  list.push({n: playerName, s: score, lo, hi, id: lastId});
+  list.sort((x, y) => y.s - x.s);
+  const cnt = {}, kept = [];
+  list.forEach(e => {
+    const k = e.lo + '_' + e.hi;
+    cnt[k] = (cnt[k] || 0) + 1;
+    if (cnt[k] <= 50) kept.push(e);
+  });
+  localStorage.setItem(LB_KEY, JSON.stringify(kept));
+}
+
+function lbBlock(l, h, title, myId) {
+  const wrap = document.createElement('div');
+  wrap.className = 'lbbox';
+  const t = document.createElement('div');
+  t.className = 'lbt';
+  t.textContent = title;
+  wrap.appendChild(t);
+  const all = loadLB().filter(e => e.lo === l && e.hi === h);
+  if (!all.length) {
+    const p = document.createElement('div');
+    p.textContent = '暫時未有紀錄';
+    wrap.appendChild(p);
+  }
+  const medals = ['🥇','🥈','🥉','4️⃣','5️⃣'];
+  all.slice(0, TOP_N).forEach((e, i) => {
+    const d = document.createElement('div');
+    d.className = 'lbrow' + (e.id === myId ? ' me' : '');
+    d.textContent = `${medals[i]} ${e.n} — ${e.s} 分`;
+    wrap.appendChild(d);
+  });
+  return wrap;
+}
+
+function renderResultLB() {
+  const box = $('lbres');
+  box.innerHTML = '';
+  const all = loadLB().filter(e => e.lo === lo && e.hi === hi);
+  const rank = all.findIndex(e => e.id === lastId) + 1;
+  box.appendChild(lbBlock(lo, hi, '🏆 本機排行榜', lastId));
+  const p = document.createElement('p');
+  p.textContent = rank > 0 && rank <= TOP_N ? `${playerName},你今次排第 ${rank} 名!` : `${playerName},今次未能進入頭 ${TOP_N} 名,再試一次!`;
+  box.appendChild(p);
+}
+
+async function submitOnline() {
+  const q = new URLSearchParams({action: 'add', name: playerName, score: score, mode: modeKey(lo, hi)});
+  await fetch(API_URL + '?' + q);
+}
+
+async function fetchTop(l, h) {
+  const res = await fetch(API_URL + '?' + new URLSearchParams({action: 'top', mode: modeKey(l, h)}));
+  return await res.json();
+}
+
+function onlineBlock(title, rows, myName, myScore) {
+  const wrap = document.createElement('div');
+  wrap.className = 'lbbox';
+  const t = document.createElement('div');
+  t.className = 'lbt';
+  t.textContent = title;
+  wrap.appendChild(t);
+  if (!rows.length) {
+    const p = document.createElement('div');
+    p.textContent = '暫時未有紀錄';
+    wrap.appendChild(p);
+  }
+  let marked = false;
+  rows.slice(0, TOP_N).forEach((e, i) => {
+    const me = !marked && e.name === myName && Number(e.score) === myScore;
+    if (me) marked = true;
+    const d = document.createElement('div');
+    d.className = 'lbrow' + (me ? ' me' : '');
+    d.textContent = `${['🥇','🥈','🥉','4️⃣','5️⃣'][i]} ${e.name} — ${e.score} 分`;
+    wrap.appendChild(d);
+  });
+  return wrap;
+}
+
+async function showOnlineResult() {
+  const box = $('lbres');
+  box.textContent = '⏳ 正在上載分數…';
+  try {
+    await submitOnline();
+    const rows = await fetchTop(lo, hi);
+    box.innerHTML = '';
+    box.appendChild(onlineBlock('🌐 全班排行榜 Top 5', rows, playerName, score));
+  } catch (e) {
+    renderResultLB();
+  }
+}
+
+async function toggleLB() {
+  const box = $('lbmenu');
+  if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  box.textContent = '⏳ 載入中…';
+  try {
+    const all = await Promise.all(modes.map(([l, h]) => fetchTop(l, h)));
+    box.innerHTML = '';
+    modes.forEach(([l, h, name], i) => box.appendChild(onlineBlock('🌐 ' + name, all[i], '', -1)));
+  } catch (e) {
+    box.innerHTML = '';
+    const p = document.createElement('p');
+    p.textContent = '⚠️ 連唔到全班排行榜,顯示本機紀錄';
+    box.appendChild(p);
+    modes.forEach(([l, h, name]) => box.appendChild(lbBlock(l, h, name, 0)));
+  }
+}
+
+function finish(title) {
+  clearInterval(timer);
+  locked = true;
+  $('game').classList.add('hidden');
+  $('result').classList.remove('hidden');
+  $('end').textContent = title;
+  const stars = score >= 500 ? 3 : score >= 250 ? 2 : 1;
+  $('stars').textContent = '🌟'.repeat(stars) + '☆'.repeat(3 - stars);
+  $('stat').textContent = `分數 ${score}|答啱 ${correctCount}/${total}|趕走野獸 ${killed} 隻|制服大王 ${bossKills} 個|最高連擊 ${maxCombo}`;
+  const old = Number(localStorage.getItem(bestKey()) || 0);
+  if (score > old) { localStorage.setItem(bestKey(), score); $('rec').textContent = '🏅 新紀錄!'; }
+  else $('rec').textContent = `最高分:${old}`;
+  renderStats();
+  saveScore();
+  showOnlineResult();
+  const uniq = [...new Set(wrong)];
+  $('wrong').innerHTML = uniq.length ? '<p>要再溫習:</p>' + uniq.map(w => `<p>${w}</p>`).join('') : '<p>全部答啱,叢林小英雄!</p>';
+}
+
+$('pname').value = localStorage.getItem('jungle_pname') || '';
+</script>
+</body>
+</html>
